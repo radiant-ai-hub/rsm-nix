@@ -132,9 +132,25 @@ jobs:
     runs-on: windows-2025
     steps:
       - name: Install Ubuntu in WSL2
+        id: wsl_install
+        continue-on-error: true
         uses: Ubuntu/WSL/.github/actions/wsl-install@main
         with:
           distro: Ubuntu-24.04
+      - name: Import Ubuntu image if the distro service is unavailable
+        if: steps.wsl_install.outcome == 'failure'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $image = Join-Path $env:RUNNER_TEMP 'ubuntu-noble-wsl-amd64-wsl.rootfs.tar.gz'
+          $installDir = Join-Path $env:RUNNER_TEMP 'ubuntu-24.04-wsl'
+          # wsl --install reads Microsoft's distro list, which can return 503.
+          # Ubuntu's published rootfs lets the same WSL2 test run in that case.
+          Invoke-WebRequest -Uri 'https://cloud-images.ubuntu.com/wsl/noble/current/ubuntu-noble-wsl-amd64-wsl.rootfs.tar.gz' -OutFile $image
+          wsl.exe --import Ubuntu-24.04 $installDir $image --version 2
+          if ($LASTEXITCODE -ne 0) { throw 'Could not import Ubuntu 24.04 into WSL2' }
+          wsl.exe -d Ubuntu-24.04 -- bash -lc 'cat /etc/os-release'
+          if ($LASTEXITCODE -ne 0) { throw 'Imported Ubuntu 24.04 did not start' }
       - name: Run the checked-out revision inside WSL2
         uses: Ubuntu/WSL/.github/actions/wsl-bash@main
         with:
