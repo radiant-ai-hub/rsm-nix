@@ -31,6 +31,12 @@ unset _f
 
 autoload -Uz add-zsh-hook
 
+# VS Code's remote terminal can start in $HOME, outside the managed workspace.
+# Enter the workspace before direnv initializes so its tools load there.
+if [[ ${TERM_PROGRAM:-} == vscode && $PWD == "$HOME" && -n ${RSM_WORKSPACE:-} && -d $RSM_WORKSPACE ]]; then
+  builtin cd -q -- "$RSM_WORKSPACE"
+fi
+
 # --- direnv ----------------------------------------------------------------
 # Hook direnv here so that `cd`-ing between folders loads/unloads the matching
 # environment -- crucially, leaving a project's local ./.venv reverts to the

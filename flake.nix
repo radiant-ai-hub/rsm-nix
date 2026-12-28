@@ -428,7 +428,7 @@
           # from source, so rsm-python-sync needs a C/Fortran toolchain +
           # pkg-config on PATH. gfortran's wrapper bundles cc/gcc/g++ too.
           pythonSync = mk "rsm-python-sync"
-            ([ pkgs.uv pkgs.python313 pkgs.coreutils ]
+            ([ pkgs.uv pkgs.python313 pkgs.coreutils pkgs.git ]
               ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.gfortran pkgs.pkg-config ]);
           pgInit = mk "rsm-pg-init" [ pkgs.postgresql_16 pkgs.coreutils ];
 

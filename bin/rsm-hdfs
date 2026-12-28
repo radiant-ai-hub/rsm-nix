@@ -70,6 +70,22 @@ start_daemon() {
   fi
 }
 
+wait_until_ready() {
+  # The daemon command returns when the JVM forks, before HDFS can accept
+  # requests. Notebook cells may run immediately after `rsm-hdfs start`.
+  for _ in {1..60}; do
+    if hdfs dfsadmin -report 2>/dev/null | grep -q 'Live datanodes (1)'; then
+      return 0
+    fi
+    sleep 1
+  done
+  echo 'HDFS did not become ready within 60 seconds. Recent daemon logs:' >&2
+  for log in "$HADOOP_LOG_DIR"/*namenode*.log "$HADOOP_LOG_DIR"/*datanode*.log; do
+    if [ -f "$log" ]; then tail -n 40 "$log" >&2; fi
+  done
+  return 1
+}
+
 case "${1:-}" in
   init)
     make_config
@@ -88,6 +104,7 @@ case "${1:-}" in
     start_daemon namenode
     start_daemon datanode
     start_daemon secondarynamenode
+    wait_until_ready
     ;;
   stop)
     hdfs --daemon stop secondarynamenode || true

@@ -42,7 +42,7 @@ dependencies = [
   "tqdm>=4.66",
   "requests>=2.32",
   # RSM / course packages
-  "pyrsm==2.6.1",
+  "pyrsm==2.6.2",
   # xgboost: on Linux use the `xgboost-cpu` distribution to avoid pulling
   # ~500 MB of nvidia CUDA wheels (nccl) that CPU coursework never uses.
   # On macOS there is no CUDA and `xgboost-cpu` ships no wheel, so use the
@@ -64,3 +64,7 @@ dependencies = [
 [tool.uv]
 # This project is an environment, not an installable package.
 package = false
+
+[tool.uv.sources]
+# Use the reviewed compatibility commit until PyRSM 2.6.2 is published to PyPI.
+pyrsm = { git = "https://github.com/radiant-ai-hub/pyrsm.git", rev = "9a2928d1856904c21ae842e4569c5a713b7bc51d" }

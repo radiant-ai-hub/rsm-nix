@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Standalone updater for mm, where rsm-nix is not installed in the system profile.
+set -euo pipefail
+
+# Keep mm's existing development checkout, which may have its own branch and
+# untracked work, separate from the student environment's managed checkout.
+export RSM_FLAKE="${RSM_FLAKE:-$HOME/rsm-nix-student}"
+exec nix run --refresh 'github:radiant-ai-hub/rsm-nix/main#rsm-update'
