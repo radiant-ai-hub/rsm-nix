@@ -10,11 +10,38 @@
 { pkgs, python }:
 let
   sparkPackagesNoR = pkgs.callPackage
-    "${pkgs.path}/pkgs/applications/networking/cluster/spark" {
+    "${pkgs.path}/pkgs/applications/networking/cluster/spark"
+    {
       R = null;
       RSupport = false;
     };
-  hadoop = pkgs.hadoop;
+  # nixpkgs still selects Hadoop 3.4.0 on ARM64, which predates the fix for
+  # CVE-2025-27821. Keep all supported platforms on the same fixed release.
+  hadoopVersion = "3.4.3";
+  isArm = pkgs.stdenv.hostPlatform.isAarch64;
+  hadoopBinaryHash =
+    if isArm then
+      "sha512-L1wXGbgB7t7MW77Q1MbWHXxIUNu1lE+3naJEdPaUy10PALB9G1TK3oP2ykkuFpciX0dzfMGkR4ygQQIGLPMU1Q=="
+    else
+      "sha512-4lvn5XtNPFv+g4lYRDIaIdbPczEmbVJNiYPCfPSE5XbD15s7YNWQ+M3ezxYinQ4jLeJJGxths2LufWcHLHKQ4Q==";
+  hadoopSourceHash = "sha512-hM5+IRRFSIpjba9v7YiGEfwlpZny+IMQ7Fl7I7ar0TPC1ViHBvBjt7VpLlHN5pOJcIY9dkPQVMivvynsK/iS3g==";
+  hadoopContainerExecutor = pkgs.callPackage
+    "${pkgs.path}/pkgs/applications/networking/cluster/hadoop/containerExecutor.nix"
+    {
+      version = hadoopVersion;
+      platformAttrs = pkgs.lib.genAttrs [ pkgs.stdenv.hostPlatform.system ] (_: {
+        srcHash = hadoopSourceHash;
+      });
+    };
+  hadoop = pkgs.hadoop.overrideAttrs (_: {
+    version = hadoopVersion;
+    src = pkgs.fetchurl {
+      url = "mirror://apache/hadoop/common/hadoop-${hadoopVersion}/hadoop-${hadoopVersion}"
+        + pkgs.lib.optionalString isArm "-aarch64" + ".tar.gz";
+      hash = hadoopBinaryHash;
+    };
+    containerExecutor = if pkgs.stdenv.hostPlatform.isLinux then hadoopContainerExecutor else "";
+  });
   java = pkgs.openjdk17_headless;
   spark = sparkPackagesNoR.spark_4_0.overrideAttrs (old: {
     # Force the JDK Spark bakes into its launcher wrappers (--set JAVA_HOME).

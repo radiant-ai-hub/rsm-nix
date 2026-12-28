@@ -15,7 +15,7 @@ for v in JAVA_HOME SPARK_HOME HADOOP_HOME; do
 done
 
 echo "== hadoop version =="
-if hadoop version >/dev/null 2>&1; then ok "hadoop version"; else bad "hadoop version"; fi
+if hadoop version 2>&1 | grep -q '^Hadoop 3.4.3'; then ok "Hadoop 3.4.3"; else bad "Hadoop is not 3.4.3"; fi
 
 echo "== spark-submit --version =="
 if spark-submit --version 2>&1 | grep -q 'version 4.0.1'; then ok "Spark 4.0.1 (container parity)"; else bad "Spark is not 4.0.1"; fi
