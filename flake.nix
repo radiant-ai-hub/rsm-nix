@@ -448,12 +448,30 @@
           # Assembled oh-my-zsh + powerlevel10k + plugins for the rsm-msba ZDOTDIR
           # (installed into the workspace by rsm-setup). Built from nixpkgs, so
           # there is no per-user cloning from GitHub.
+          # The current nixpkgs gitstatus fork fails to compile with macOS's
+          # newer Clang: __atomic_store expects a void** for this payload.
+          # Patch only the Darwin theme dependency until nixpkgs carries it.
+          gitstatusLibDarwin = pkgs.gitstatus.romkatv_libgit2.overrideAttrs (old: {
+            postPatch = (old.postPatch or "") + ''
+              substituteInPlace src/config_file.c \
+                --replace-fail '__atomic_store(&entry->payload, &entries, __ATOMIC_RELAXED);' \
+                  '__atomic_store(&entry->payload, (void **)&entries, __ATOMIC_RELAXED);'
+            '';
+          });
+          gitstatusDarwin = pkgs.gitstatus.overrideAttrs (old: {
+            buildInputs = [ gitstatusLibDarwin ] ++ builtins.tail old.buildInputs;
+          });
+          zshPowerlevel10k =
+            if pkgs.stdenv.hostPlatform.isDarwin then
+              pkgs.zsh-powerlevel10k.override { gitstatus = gitstatusDarwin; }
+            else
+              pkgs.zsh-powerlevel10k;
           zshOmz = pkgs.runCommand "rsm-zsh-omz" { } ''
             mkdir -p "$out"
             cp -r ${pkgs.oh-my-zsh}/share/oh-my-zsh "$out/.oh-my-zsh"
             chmod -R u+w "$out/.oh-my-zsh"
             mkdir -p "$out/.oh-my-zsh/custom/themes" "$out/plugins"
-            ln -s ${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k "$out/.oh-my-zsh/custom/themes/powerlevel10k"
+            ln -s ${zshPowerlevel10k}/share/zsh-powerlevel10k "$out/.oh-my-zsh/custom/themes/powerlevel10k"
             ln -s ${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions "$out/plugins/zsh-autosuggestions"
             ln -s ${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting "$out/plugins/zsh-syntax-highlighting"
           '';

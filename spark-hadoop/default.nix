@@ -12,6 +12,7 @@ let
   sparkPackagesNoR = pkgs.callPackage
     "${pkgs.path}/pkgs/applications/networking/cluster/spark"
     {
+      inherit hadoop;
       R = null;
       RSupport = false;
     };
